@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Etiquetas FAN</title>
+    <script src="https://cdn.jsdelivr.net/npm/bwip-js@3.2.0/dist/bwip-js-min.js"></script>
+    <link rel="stylesheet" href="reemplazo.css" />
+</head>
+<body>
+    <img src="nidec-logo.png" alt="Logo de la Compañía" class="header-logo" onerror="this.style.display='none'"> 
+
+    <div class="container">
+        <div class="form">
+            <h2>Datos</h2>
+
+            <label for="selectTipoEtiq">Tipo de etiqueta:</label>
+            <select id="selectTipoEtiq">
+                <option selected disabled value="0">--Tipo de Etiqueta--</option>
+                <option value="FAN">Etiqueta FAN</option>
+            </select>
+
+            <label for="selectTipo">Tipo:</label>
+            <select id="selectTipo">
+                <option selected disabled value="">--Tipo--</option>
+                <option value="TIPO1">Tipo 1</option>
+                <option value="TIPO2">Tipo 2</option>
+            </select>
+
+            <label for="selectMaterial">Material:</label>
+            <select id="selectMaterial">
+                <option selected disabled value="">--Material--</option>
+                <option value="MAT123">Material 123</option>
+                <option value="MAT456">Material 456</option>
+            </select>
+
+            <label for="selectLinea">Linea:</label>
+            <select id="selectLinea">
+                <option selected disabled value="">--Linea--</option>
+                <option value="L1">Linea 1</option>
+                <option value="L5">Linea 5</option>
+            </select>
+
+            <label for="inputCantidad">Cantidad:</label>
+            <input id="inputCantidad" type="number" placeholder="Cantidad" value="1">
+            
+            <div style="margin-top:10px; display:flex; gap:8px;">
+                <button id="previewBtn">Generar Etiqueta</button>
+                <button id="printZplBtn" class="secondary">Imprimir en Zebra</button> 
+                <button id="downloadZplBtn" class="secondary">Descargar ZPL</button>
+            </div>
+
+            <p style="font-size:12px; color:#666; margin-top:8px;">
+                **Nota:** La impresión usa el software de **Zebra Browser Print**.
+            </p>
+
+        </div>
+
+        <div class="preview-wrap">
+            <h3 style="margin:0 0 6px 0; color:var(--green);">Vista previa de etiqueta</h3>
+
+            <div class="label-preview" id="labelPreview">
+                <div style="height:20px;"></div> 
+
+                <div class="barcode-area">
+                    <canvas id="pvDataMatrixCanvas" style="width:120px; height:120px;"></canvas>
+                    <div id="pvBarcodeText" class="barcode-text" style="word-break: break-all;"></div> 
+                </div>
+                
+                <div class="bottom-data">
+                    <span id="pvInfo1"></span>
+                    <span id="pvInfo2" class="center-date"></span> 
+                    <span id="pvInfo3"></span>
+                </div>
+            </div>
+
+            <div style="margin-top:8px; width:100%;">
+                <h4 style="margin:6px 0;">ZPL generado</h4>
+                <textarea id="zplOutput" style="width:100%; height:150px; font-family:monospace;"></textarea>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        Sistema Etiquetas | Desarrollado por Alondra Romero y Jorge Barron. Nidec IT Mexico | Nidec Embraco
+    </footer>
+
+<script>
+/* HELPER: Obtener fecha actual en formato DD/MM/AAAA */
+function getTodayDateFormatted() {
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0'); // Enero es 0
+    const yyyy = today.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
+
+/* ELEMENTOS DEL FORMULARIO */
+const selectTipo = document.getElementById('selectTipo');
+const selectMaterial = document.getElementById('selectMaterial');
+const selectLinea = document.getElementById('selectLinea');
+const inputCantidad = document.getElementById('inputCantidad');
+
+const previewBtn = document.getElementById('previewBtn');
+const printZplBtn = document.getElementById('printZplBtn'); 
+const downloadZplBtn = document.getElementById('downloadZplBtn');
+
+
+/* FUNCIONES DE GENERACIÓN Y DESCARGA */
+previewBtn.addEventListener('click', generatePreviewAndZPL);
+
+downloadZplBtn.addEventListener('click', () => {
+    const zpl = document.getElementById('zplOutput').value;
+    if(!zpl) { alert('Genera la vista previa primero.'); return; }
+    const blob = new Blob([zpl], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'etiqueta_fan.zpl'; a.click();
+    URL.revokeObjectURL(url);
+});
+
+function generatePreviewAndZPL() {
+    // 1. Leer datos del formulario
+    const tipo = selectTipo.value;
+    const material = selectMaterial.value;
+    const linea = selectLinea.value;
+    const cantidad = inputCantidad.value;
+    
+    if (!tipo || !material || !linea || !cantidad) {
+        alert('Por favor, completa todos los campos del formulario.');
+        return;
+    }
+
+    // 2. Construir la cadena de datos para el DataMatrix
+    //    IMPORTANTE: Definir aquí el formato necesario.
+    //    Ejemplo: [TIPO]|[MATERIAL]|[LINEA]|[CANTIDAD]
+    const dataMatrixString = `${tipo}|${material}|${linea}|${cantidad}`;
+
+    //Lógica de la Vista Previa
+    
+    // 3. Generar Vista Previa del DataMatrix
+    try {
+        bwipjs.toCanvas('#pvDataMatrixCanvas', {
+            bcid: 'datamatrix',     // Tipo de código: DataMatrix
+            text: dataMatrixString, // Texto a codificar
+            scale: 5,               // Escala de la imagen
+            width: 30,              // Ancho (en módulos)
+            height: 30,             // Alto (en módulos)
+        });
+        document.getElementById('pvBarcodeText').textContent = dataMatrixString;
+    } catch (e) {
+        console.error("Error generando DataMatrix (bwip-js):", e);
+        alert('Error al generar la vista previa del DataMatrix.');
+    }
+
+    // 4. Actualizar campos de texto (opcional)
+    document.getElementById('pvInfo1').textContent = `Mat: ${material}`;
+    document.getElementById('pvInfo2').textContent = `Lin: ${linea}`;
+    document.getElementById('pvInfo3').textContent = `Cant: ${cantidad}`;
+
+    // --- 5. Build ZPL (Código de Impresión) ---
+    const zplParts = [];
+    zplParts.push('^XA');
+    // Ajusta PW (ancho) y LL (largo) según la etiqueta q vamos a usar
+    zplParts.push('^PW600'); 
+    zplParts.push('^LL300'); 
+
+    //Comando DataMatrix ^BXN
+    // ^FOx,y     = Posición (X, Y)
+    // ^BXN,s,q,r,c,f = DataMatrix
+    //    N = Normal
+    //    s = square size (10)
+    //    q = quality (200)
+    //    ... (dejamos defaults)
+    // ^FD...^FS = Datos (Field Data)
+    
+    zplParts.push(`^FO100,50^BXN,8,200^FD${escapeZPL(dataMatrixString)}^FS`);
+
+    // Se pueden  agregar otros campos de texto si es necesario
+    zplParts.push(`^FO350,70^A0N,25,25^FDMaterial: ${escapeZPL(material)}^FS`);
+    zplParts.push(`^FO350,110^A0N,25,25^FDTipo: ${escapeZPL(tipo)}^FS`);
+    zplParts.push(`^FO350,150^A0N,25,25^FDLinea: ${escapeZPL(linea)}^FS`);
+    zplParts.push(`^FO350,190^A0N,25,25^FDCantidad: ${escapeZPL(cantidad)}^FS`);
+
+    zplParts.push('^XZ');
+
+    const zpl = zplParts.join('\r\n');
+    document.getElementById('zplOutput').value = zpl;
+}
+
+/* Escape helper for ZPL */
+function escapeZPL(s){
+    if(!s) return '';
+    return String(s).replace(/\^/g,'').replace(/~/g,'').replace(/\r?\n/g,' ');
+}
+
+/* --- Lógica de Impresión Zebra Browser Print */
+printZplBtn.addEventListener('click', () => {
+    // Genera el ZPL de DataMatrix antes de imprimir
+    generatePreviewAndZPL(); 
+    const zpl = document.getElementById('zplOutput').value;
+    
+    if(!zpl) { 
+        alert('No se pudo generar el ZPL. Revisa los datos.'); 
+        return; 
+    }
+    
+    try {
+        if(typeof BrowserPrint === 'undefined'){
+            loadScript('./BrowserPrint-3.0.216.min.js')
+                .then(() => attemptPrint(zpl))
+                .catch(() => alert('Error: No se pudo cargar Zebra Browser Print.'));
+        } else {
+            attemptPrint(zpl);
+        }
+    } catch(e) {
+        alert('Error de impresión: Revisa la consola y Browser Print service.');
+        console.error(e);
+    }
+});
+
+function attemptPrint(zpl) {
+    if (typeof BrowserPrint === 'undefined') {
+        alert('El servicio Zebra Browser Print no está disponible o no se pudo cargar.');
+        return;
+    }
+
+    BrowserPrint.getDefaultDevice("printer", function(printer) {
+        if (!printer) {
+            alert('No se detectó impresora Zebra. Verifica el servicio Browser Print.');
+            return;
+        }
+        printer.send(zpl, 
+            function() { alert('Etiqueta enviada a la impresora Zebra.'); }, 
+            function(err) { alert('Error enviando a Zebra: '+err); }
+        );
+    }, function(e) {
+        alert('Error accediendo a Browser Print: ' + e);
+        console.error('Browser Print Error:', e);
+    });
+}
+
+// Función para cargar script
+function loadScript(src){
+    return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+}
+
+</script>
+</body>
+</html>

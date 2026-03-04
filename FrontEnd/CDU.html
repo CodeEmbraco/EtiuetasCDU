@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Etiquetas CDU</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
+    <style>
+        :root{
+            --green:#008000;
+            --green-bright:#00b300;
+            --bg:#f4f4f4;
+            --text:#000;
+            --footer-bg:#222; 
+        }
+        
+        html,body{height:100%; margin:0; background:var(--bg); font-family: "Segoe UI", Tahoma, sans-serif; color:var(--text); display:flex; flex-direction:column; min-height: 100vh;}
+        .header-logo{position: absolute; top: 16px; right: 24px; height: 40px;} 
+        .container{max-width:1100px; margin:24px auto; padding:16px; display:flex; gap:20px; align-items:flex-start; flex-grow: 1;} 
+        
+        footer {
+            background: var(--footer-bg);
+            color: white;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 12px;
+            margin-top: auto; 
+        }
+
+        .form {
+            width:360px;
+            border:2px solid var(--green);
+            border-radius:10px;
+            padding:18px;
+            box-shadow:0 6px 16px rgba(0,0,0,0.08);
+            background:#fff;
+        }
+        .form h2{color:var(--green); margin:6px 0 14px;}
+        label{display:block; margin-top:10px; font-weight:600;}
+        input[type="text"]{
+            width:100%; padding:10px; margin-top:6px; border:2px solid var(--green); border-radius:6px; box-sizing:border-box;
+        }
+        .read-only-input{background:#eee; color:#444;}
+        button{
+            margin-top:14px; padding:10px 14px; border-radius:6px; border:none;
+            background:var(--green); color:#fff; cursor:pointer; font-weight:700;
+        }
+        button.secondary{background:#444; margin-left:8px;}
+        .preview-wrap{
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            align-items:flex-start;
+        }
+
+        /* Estilos de la etiqueta (Ajustados proporcionalmente a 7 x 3.7) */
+        .label-preview {
+            width:560px;
+            height:296px;
+            border-radius:8px;
+            border:2px solid #ccc;
+            padding:12px;
+            box-sizing:border-box;
+            background:#fff;
+            display:flex; 
+            flex-direction:column;
+            justify-content:space-between;
+            box-shadow:0 8px 20px rgba(0,0,0,0.06);
+            font-family: Arial, sans-serif;
+        }
+
+        .bottom-data{ 
+            display:flex;
+            justify-content:space-between;
+            align-items: flex-end; 
+            font-size:24px; 
+            font-weight:900;
+            padding:0 10px;
+            height: 40px;
+        }
+
+        .center-date{
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+            text-align: center; 
+            margin-top: 12px;
+        }
+
+        .barcode-area{
+            flex-grow:1;
+            display:flex;
+            flex-direction:column;
+            justify-content:flex-start;
+            align-items:center;
+            padding-top: 10px; 
+        }
+        .barcode-text{
+            text-align:center;
+            font-weight:700;
+            margin-top:8px;
+            font-size:20px; 
+        }
+
+        @media print {
+            body{background:#fff;}
+            .container{box-shadow:none;}
+            button, .form, .preview-wrap h3, .preview-wrap div:last-child, .header-logo, footer {display:none;}
+            .label-preview{width:70mm; height:37mm; box-shadow:none; border:none; padding: 0;} 
+            .bottom-data{font-size:10pt; font-weight:bold;}
+            .barcode-text{font-size:9pt;}
+            .center-date{font-size: 8pt; font-weight: normal;}
+        }
+    </style>
+</head>
+<body>
+    <img src="nidec-logo.png" alt="Logo de la Compañía" class="header-logo" onerror="this.style.display='none'"> 
+
+    <div class="container">
+        <div class="form">
+            <h2>Escaneo / Datos</h2>
+
+            <label for="fullCodeInput">Escanea el Código:</label>
+            <input id="fullCodeInput" type="text" placeholder="Escanea aquí el código de barras" maxlength="17">
+
+            <label for="codeInput">Producto:</label>
+            <input id="codeInput" type="text" class="read-only-input" readonly placeholder="Code">
+
+            <label for="lotInput">Serie:</label>
+            <input id="lotInput" type="text" class="read-only-input" readonly placeholder="Lote">
+            
+            <div style="margin-top:10px; display:flex; gap:8px;">
+                <button id="previewBtn">Generar Etiqueta</button>
+                <button id="printZplBtn" class="secondary">Imprimir en Zebra</button> 
+                <button id="downloadZplBtn" class="secondary">Descargar ZPL</button>
+            </div>
+
+            <p style="font-size:12px; color:#666; margin-top:8px;">
+                **Nota:** La impresión usa el software de **Zebra Browser Print**.
+            </p>
+
+            <hr style="margin-top:12px;">
+            <h4>Bloque ZPL de Imagen (Opcional)</h4>
+            <textarea id="zplLogoInput" rows="4" placeholder="Pegue aquí el bloque ZPL ^GF..."></textarea>
+        </div>
+
+        <div class="preview-wrap">
+            <h3 style="margin:0 0 6px 0; color:var(--green);">Vista previa de etiqueta</h3>
+
+            <div class="label-preview" id="labelPreview">
+                <div class="barcode-area">
+                    <svg id="pvBigBarcode" style="width:100%; height:90px;"></svg> 
+                    <div id="pvBarcodeText" class="barcode-text"></div> 
+                    <div id="pvCenterDate" class="center-date"></div>
+                </div>
+                
+                <div class="bottom-data">
+                    <span id="pvCode"></span>
+                    <span id="pvLot"></span>
+                </div>
+            </div>
+
+            <div style="margin-top:8px; width:100%;">
+                <h4 style="margin:6px 0;">ZPL generado</h4>
+                <textarea id="zplOutput" style="width:100%; height:150px; font-family:monospace;"></textarea>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        Sistema de Re-Impresión de Etiquetas | Desarrollado por Alondra Romero y Jorge Barron. Nidec IT Mexico | Nidec Embraco
+    </footer>
+
+<script>
+function getTodayDateFormatted() {
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0'); 
+    const yyyy = today.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
+
+const fullCodeInput = document.getElementById('fullCodeInput');
+const codeInput = document.getElementById('codeInput');
+const lotInput = document.getElementById('lotInput');
+const previewBtn = document.getElementById('previewBtn');
+const printZplBtn = document.getElementById('printZplBtn'); 
+const downloadZplBtn = document.getElementById('downloadZplBtn');
+
+fullCodeInput.addEventListener('input', (e) => {
+    const fullCode = e.target.value.trim();
+    if (fullCode.length >= 9) {
+        codeInput.value = fullCode.substring(0, 9);
+    } else {
+        codeInput.value = fullCode;
+    }
+    
+    if (fullCode.length > 9) {
+        lotInput.value = fullCode.substring(9, 17);
+    } else {
+        lotInput.value = '';
+    }
+});
+
+previewBtn.addEventListener('click', generatePreviewAndZPL);
+
+downloadZplBtn.addEventListener('click', () => {
+    const zpl = document.getElementById('zplOutput').value;
+    if(!zpl) { alert('Genera la vista previa primero.'); return; }
+    const blob = new Blob([zpl], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'etiqueta.zpl'; a.click();
+    URL.revokeObjectURL(url);
+});
+
+function generatePreviewAndZPL(){
+    const fullCode = fullCodeInput.value.trim();
+    const code = codeInput.value.trim();
+    const lot = lotInput.value.trim();
+    const todayDate = getTodayDateFormatted();
+    const zplLogoBlock = document.getElementById('zplLogoInput').value || '';
+    
+    document.getElementById('pvCode').textContent = code || '';
+    document.getElementById('pvLot').textContent = lot || '';
+    document.getElementById('pvCenterDate').textContent = fullCode ? `Fecha: ${todayDate}` : '';
+    
+    try {
+        const barcodeText = fullCode || ' ';
+        JsBarcode("#pvBigBarcode", barcodeText, { 
+            format:"CODE128", 
+            width:2.5, 
+            height:80, 
+            displayValue:false, 
+            margin:0 
+        });
+        document.getElementById('pvBarcodeText').textContent = fullCode || '';
+    } catch(e){
+        console.error("Error generando JsBarcode:", e);
+    }
+    
+    if (!fullCode) {
+        document.getElementById('pvBigBarcode').innerHTML = '';
+        document.getElementById('pvBarcodeText').textContent = 'Escanea un código para generar la etiqueta.';
+        document.getElementById('pvCenterDate').textContent = ''; 
+    }
+
+    // --- 3. Build ZPL (Ajustado para 7 x 3.7 cm sin empalmes) ---
+    const zplParts = [];
+    zplParts.push('^XA');
+    zplParts.push('^PW560'); // Ancho ajustado a 7 cm
+    zplParts.push('^LL296'); // Largo ajustado a 3.7 cm
+    
+    if(zplLogoBlock){
+        zplParts.push(zplLogoBlock);
+        zplParts.push('^FO10,10^XGLOGO.GRF,1,1^FS'); 
+    }
+    
+    // 1. Código de Barras Completo - Centrado
+    if(fullCode){
+        zplParts.push(`^FO80,50^BY2^BCN,90,Y,N,N^FD${escapeZPL(fullCode)}^FS`);
+    }
+
+    // 2. Fecha Actual - Movida arriba de los datos inferiores para evitar empalme
+    const fechaTextoZPL = `Fecha: ${todayDate}`;
+    zplParts.push(`^FO200,195^A0N,25,25^FD${escapeZPL(fechaTextoZPL)}^FS`);
+
+    // 3. Código (9 dígitos) - Esquina inferior izquierda
+    zplParts.push(`^FO30,240^A0N,30,30^FD${escapeZPL(code)}^FS`);
+
+    // 4. Lote (8 dígitos) - Esquina inferior derecha, con X ajustada
+    zplParts.push(`^FO350,240^A0N,30,30^FD${escapeZPL(lot)}^FS`);
+    
+    zplParts.push('^XZ');
+
+    const zpl = zplParts.join('\r\n');
+    document.getElementById('zplOutput').value = zpl;
+}
+
+function escapeZPL(s){
+    if(!s) return '';
+    return String(s).replace(/\^/g,'').replace(/~/g,'').replace(/\r?\n/g,' ');
+}
+
+printZplBtn.addEventListener('click', () => {
+    generatePreviewAndZPL(); 
+    const zpl = document.getElementById('zplOutput').value;
+    
+    if(!zpl || !fullCodeInput.value) { alert('Genera la vista previa con un código escaneado primero.'); return; }
+    
+    try {
+        if(typeof BrowserPrint === 'undefined'){
+            loadScript('./BrowserPrint-3.0.216.min.js')
+                .then(() => attemptPrint(zpl))
+                .catch(() => alert('Error: No se pudo cargar Zebra Browser Print.'));
+        } else {
+            attemptPrint(zpl);
+        }
+    } catch(e) {
+        alert('Error de impresión: Revisa la consola y Browser Print service.');
+        console.error(e);
+    }
+});
+
+function attemptPrint(zpl) {
+    if (typeof BrowserPrint === 'undefined') {
+        alert('El servicio Zebra Browser Print no está disponible o no se pudo cargar.');
+        return;
+    }
+
+    BrowserPrint.getDefaultDevice("printer", function(printer) {
+        if (!printer) {
+            alert('No se detectó impresora Zebra. Verifica el servicio Browser Print.');
+            return;
+        }
+        printer.send(zpl, 
+            function() { alert('Etiqueta enviada a la impresora Zebra.'); }, 
+            function(err) { alert('Error enviando a Zebra: '+err); }
+        );
+    }, function(e) {
+        alert('Error accediendo a Browser Print: ' + e);
+        console.error('Browser Print Error:', e);
+    });
+}
+
+function loadScript(src){
+    return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+}
+</script>
+</body>
+</html>

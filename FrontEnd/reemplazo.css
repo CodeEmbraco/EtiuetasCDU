@@ -1,0 +1,109 @@
+:root{
+            --green:#008000;
+            --green-bright:#00b300;
+            --bg:#f4f4f4;
+            --text:#000;
+            --footer-bg:#222; /* Color para el footer */
+        }
+        /* Estilos base y de layout */
+        html,body{height:100%; margin:0; background:var(--bg); font-family: "Segoe UI", Tahoma, sans-serif; color:var(--text); display:flex; flex-direction:column; min-height: 100vh;}
+        .header-logo{position: absolute; top: 16px; right: 24px; height: 40px;} /* Estilo para el logo */
+        .container{max-width:1100px; margin:24px auto; padding:16px; display:flex; gap:20px; align-items:flex-start; flex-grow: 1;} /* El contenedor principal crece */
+        
+        /* Footer Styles */
+        footer {
+            background: var(--footer-bg);
+            color: white;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 12px;
+            margin-top: auto; /* Empuja el footer hacia abajo */
+        }
+
+        /* Estilos del formulario */
+        .form {
+            width:360px;
+            border:2px solid var(--green);
+            border-radius:10px;
+            padding:18px;
+            box-shadow:0 6px 16px rgba(0,0,0,0.08);
+            background:#fff;
+        }
+        .form h2{color:var(--green); margin:6px 0 14px;}
+        label{display:block; margin-top:10px; font-weight:600;}
+        input[type="text"]{
+            width:100%; padding:10px; margin-top:6px; border:2px solid var(--green); border-radius:6px; box-sizing:border-box;
+        }
+        .read-only-input{background:#eee; color:#444;}
+        button{
+            margin-top:14px; padding:10px 14px; border-radius:6px; border:none;
+            background:var(--green); color:#fff; cursor:pointer; font-weight:700;
+        }
+        button.secondary{background:#444; margin-left:8px;}
+        .preview-wrap{
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            align-items:flex-start;
+        }
+
+        /* Estilos de la etiqueta */
+        .label-preview {
+            width:760px;
+            height:220px;
+            border-radius:8px;
+            border:2px solid #ccc;
+            padding:12px;
+            box-sizing:border-box;
+            background:#fff;
+            display:flex; 
+            flex-direction:column;
+            justify-content:space-between;
+            box-shadow:0 8px 20px rgba(0,0,0,0.06);
+            font-family: Arial, sans-serif;
+        }
+
+        .bottom-data{ 
+            display:flex;
+            justify-content:space-between;
+            align-items: flex-end; 
+            font-size:30px; 
+            font-weight:900;
+            padding:0 10px;
+            height: 40px;
+        }
+
+        .center-date{
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+            align-self: flex-end;
+            text-align: center; /* Asegura que el texto esté centrado si el span es ancho */
+        }
+
+        .barcode-area{
+            flex-grow:1;
+            display:flex;
+            flex-direction:column;
+            justify-content:center;
+            align-items:center;
+            padding-top: 10px; 
+        }
+        .barcode-text{
+            text-align:center;
+            font-weight:700;
+            margin-top:8px;
+            font-size:24px; 
+        }
+
+        /* print-friendly small */
+        @media print {
+            body{background:#fff;}
+            .container{box-shadow:none;}
+            button, .form, .preview-wrap h3, .preview-wrap div:last-child, .header-logo, footer {display:none;}
+            .label-preview{width:100mm; height:50mm; box-shadow:none; border:none;} 
+            .bottom-data{font-size:12pt; font-weight:bold;}
+            .barcode-text{font-size:10pt;}
+            .center-date{font-size: 8pt; font-weight: normal;}
+        }
